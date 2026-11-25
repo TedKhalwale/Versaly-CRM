@@ -7,6 +7,7 @@ import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { LogOut, Lock } from 'lucide-react';
 import { planHasFeature, type Feature } from '@/lib/plans';
+import { isAllowed } from '@/lib/permissions';
 
 // Nav items whose feature is not in every plan; they show a lock when the plan lacks it.
 const GATED: Record<string, Feature> = { '/customer-success': 'customer_success', '/copilot': 'deal_insights', '/integrations': 'developer_api', '/whatsapp': 'whatsapp', '/automation': 'automations', '/invoices': 'invoicing' };
@@ -198,6 +199,8 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
       ],
     },
   ];
+  // Custom roles: hide modules the user's role cannot open.
+  for (const group of navGroups) group.items = group.items.filter((item) => isAllowed(session?.user?.permissions, item.href, 'GET'));
 
   // Accordion state: track which categories are open
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({

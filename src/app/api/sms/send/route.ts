@@ -28,8 +28,9 @@ export async function POST(req: NextRequest) {
   if (!message || message.length > 918) return NextResponse.json({ error: 'Write a message of up to 918 characters (6 SMS).' }, { status: 400 });
   if (!ids.length) return NextResponse.json({ error: 'Choose at least one lead.' }, { status: 400 });
 
-  const leads = await prisma.lead.findMany({ where: { id: { in: ids as string[] }, organizationId: ctx.orgId }, select: { id: true, contactName: true, phone: true } });
-  const reachable = leads.filter((l) => smsNumber(l.phone));
+  const leads = await prisma.lead.findMany({ where: { id: { in: ids as string[] }, organizationId: ctx.orgId, ...(ctx.branchId ? { branchId: ctx.branchId } : {}) }, select: { id: true, contactName: true, phone: true, marketingOptOut: true } });
+  const optedOut = leads.filter((l) => l.marketingOptOut).length;
+  const reachable = leads.filter((l) => !l.marketingOptOut && smsNumber(l.phone));
   const org = await prisma.organization.findUnique({ where: { id: ctx.orgId }, select: { smsCredits: true } });
   const needed = reachable.reduce((n, l) => n + smsSegments(personalise(message, l.contactName)), 0);
   if ((org?.smsCredits || 0) < needed) {
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
       await logLeadActivity(prisma, lead.id, 'SMS', 'SMS sent', { text: text.slice(0, 200), credits: r.credits });
     } else failed.push({ leadId: lead.id, error: r.error || 'Failed' });
   }
-  return NextResponse.json({ sent, failed: failed.length, skippedNoPhone: leads.length - reachable.length, errors: failed.slice(0, 10) });
+  return NextResponse.json({ sent, failed: failed.length, skippedNoPhone: leads.length - reachable.length - optedOut, skippedOptedOut: optedOut, errors: failed.slice(0, 10) });
 }
 
 const personalise = (message: string, name: string) => message.replace(/\{\{\s*name\s*\}\}/gi, (name || '').split(' ')[0] || 'there');

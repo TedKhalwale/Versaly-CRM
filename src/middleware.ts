@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { getToken } from 'next-auth/jwt'
 import { checkRateLimit, clientIp } from '../lib/rateLimit'
 import { getAuthSecret } from '../lib/authSecret'
+import { isAllowed, type Permissions } from '../lib/permissions'
 
 const SENSITIVE_LIMITS: Record<string, { limit: number; windowMs: number }> = {
   '/api/auth/register': { limit: 8, windowMs: 15 * 60 * 1000 },
@@ -45,6 +46,15 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // Custom roles (Enterprise): a signed-in user's API calls must be allowed by their role.
+  // shortcut: permissions come from the session token, refreshed whenever the browser reloads its session (normally within minutes).
+  if (pathname.startsWith('/api/') && !pathname.startsWith('/api/auth/') && (req.cookies.has('__Secure-next-auth.session-token') || req.cookies.has('next-auth.session-token'))) {
+    const t = await getToken({ req, secret: getAuthSecret(), secureCookie: req.cookies.has('__Secure-next-auth.session-token') })
+    if (t && !isAllowed(t.permissions as Permissions | null, pathname, req.method, req.nextUrl.search)) {
+      return withRequestHeaders(NextResponse.json({ error: 'Your role does not allow this. Ask a workspace admin for access.' }, { status: 403 }), requestId)
+    }
+  }
+
   if (
     pathname === '/' ||
     pathname.startsWith('/landing') ||
@@ -54,6 +64,8 @@ export async function middleware(req: NextRequest) {
     pathname.startsWith('/pay/') ||
     pathname.startsWith('/q/') ||
     pathname.startsWith('/i/') ||
+    pathname.startsWith('/portal/') ||
+    pathname === '/developers' ||
     pathname.startsWith('/auth/') ||
     pathname.startsWith('/api/') ||
     pathname.startsWith('/_next/') ||
@@ -102,6 +114,13 @@ export async function middleware(req: NextRequest) {
   if (pathname.startsWith('/admin') && token.role !== 'ADMIN') {
     const url = req.nextUrl.clone()
     url.pathname = '/'
+    return withRequestHeaders(NextResponse.redirect(url), requestId)
+  }
+
+  if (!isAllowed(token.permissions as Permissions | null, pathname, 'GET')) {
+    const url = req.nextUrl.clone()
+    url.pathname = '/dashboard'
+    url.search = '?denied=1'
     return withRequestHeaders(NextResponse.redirect(url), requestId)
   }
 

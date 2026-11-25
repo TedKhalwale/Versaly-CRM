@@ -84,6 +84,13 @@ model Lead {
   nextFollowUp       DateTime?
   notes              String?
   customFields       Json?       // values keyed by CustomField.key
+  branchId           String?
+  branch             Branch?     @relation(fields: [branchId], references: [id], onDelete: SetNull)
+  consentAt          DateTime?   // Data Protection Act: when the contact agreed to be contacted
+  consentSource      String?     // e.g. website form, imported, verbal
+  marketingOptOut    Boolean     @default(false) // no bulk SMS / marketing messages
+  optOutAt           DateTime?
+  portalToken        String?     @unique // client portal link: quotes, invoices, payments
   paymentRef         String?     // short M-Pesa account number customers type at a Paybill
   createdAt          DateTime    @default(now())
   updatedAt          DateTime    @updatedAt
@@ -327,6 +334,10 @@ model User {
   phone         String?
   password      String   // hashed password
   role          String   @default("AGENT") // ADMIN, MANAGER, AGENT
+  customRoleId  String?  // Enterprise: narrows what a manager/agent can do per module
+  customRole    CustomRole? @relation(fields: [customRoleId], references: [id], onDelete: SetNull)
+  branchId      String?  // Enterprise: limits the leads this user sees to one branch
+  branch        Branch?  @relation(fields: [branchId], references: [id], onDelete: SetNull)
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -388,6 +399,10 @@ model Organization {
   etimsDeviceSerial String?
   etimsCmcKey       String? // encrypted communication key returned when the device is initialised
   etimsItems        Json?   // item codes registered with KRA, by tax type
+  // Phase 10: enterprise
+  retentionMonths   Int?    // erase lost deals untouched for this long (Data Protection Act)
+  reportFrequency   String? // weekly or monthly emailed summary to managers
+  lastReportAt      DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -421,6 +436,9 @@ model Organization {
   paymentPlans  PaymentPlan[]
   smsLedger     SmsCreditLedger[]
   salesInvoices SalesInvoice[]
+  auditLogs     AuditLog[]
+  branches      Branch[]
+  customRoles   CustomRole[]
 }
 
 model PipelineStageConfig {
@@ -651,6 +669,7 @@ model Conversation {
   primaryChannel      String?
   lastMessageAt       DateTime             @default(now())
   slaBreachedAt       DateTime?            // set once when a waiting conversation passes the reply-time target
+  channelAccountId    String?              // which connected number/mailbox this conversation runs on (several WhatsApp numbers)
   lastMessageSnippet  String?
   lastMessagePreview  String?
   unreadCount         Int                  @default(0)
@@ -802,6 +821,8 @@ model MpesaAccount {
   consumerSecret  String       // encrypted
   passkey         String       // encrypted (Lipa na M-Pesa Online passkey)
   callbackToken   String       @unique // secret part of the callback URLs Safaricom calls
+  branchId        String?      // Enterprise: the branch that collects on this shortcode
+  branch          Branch?      @relation(fields: [branchId], references: [id], onDelete: SetNull)
   c2bRegisteredAt DateTime?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @updatedAt
@@ -941,4 +962,51 @@ model SalesInvoice {
   @@unique([organizationId, number])
   @@index([organizationId, status, dueDate])
   @@index([leadId])
+}
+
+// ---------------------------------------------------------------------------
+// Phase 10: enterprise (audit trail, custom roles, branches)
+// ---------------------------------------------------------------------------
+
+/// Who changed what in a workspace. Written automatically for every change to business records.
+model AuditLog {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         String?      // null = system (webhook, cron, public form)
+  userEmail      String?
+  action         String       // created, updated, deleted
+  entityType     String       // Lead, SalesInvoice, Payment, ...
+  entityId       String?
+  summary        String?
+  createdAt      DateTime     @default(now())
+
+  @@index([organizationId, createdAt])
+  @@index([organizationId, entityType, createdAt])
+}
+
+model CustomRole {
+  id             String       @id @default(uuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  permissions    Json         // { leads: { view, edit, delete, export }, payments: {...}, ... }
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  users          User[]
+
+  @@unique([organizationId, name])
+}
+
+model Branch {
+  id             String         @id @default(uuid())
+  organizationId String
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  name           String
+  createdAt      DateTime       @default(now())
+  users          User[]
+  leads          Lead[]
+  mpesaAccounts  MpesaAccount[]
+
+  @@unique([organizationId, name])
 }

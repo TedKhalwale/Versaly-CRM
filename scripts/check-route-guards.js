@@ -44,6 +44,8 @@ const EXEMPT = {
   'support/tickets': 'customers must reach support',
   'support/tickets/[id]': 'customers must reach support',
   'v1/leads': 'API-key auth: checks assertSubscriptionWriteAccess itself',
+  'v1/leads/[id]': 'API-key auth: apiAuth(req, true) checks the subscription',
+  'leads/[id]/export': 'download only',
   'webhooks/communications/[channel]': 'inbound messages keep flowing',
 };
 

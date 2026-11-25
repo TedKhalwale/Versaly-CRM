@@ -165,7 +165,7 @@ function parseMeta(payload: any, raw: string, signature: string | null): Promise
             externalMessageId: msg.id,
             senderPhone: msg.from,
             senderName: value.contacts?.[0]?.profile?.name,
-            metadata: { wamid: msg.id, type: msg.type, ...(media ? { media } : {}) },
+            metadata: { wamid: msg.id, type: msg.type, channelAccountId: account.id, ...(media ? { media } : {}) },
           });
         }
       }

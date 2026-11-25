@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
   if (!ctx) return unauthorized();
   const leadId = req.nextUrl.searchParams.get('leadId');
   const rows = await prisma.salesInvoice.findMany({
-    where: { organizationId: ctx.orgId, ...(leadId ? { leadId } : {}) },
+    where: { organizationId: ctx.orgId, ...(leadId ? { leadId } : {}), ...(ctx.branchId ? { lead: { branchId: ctx.branchId } } : {}) },
     include: { lead: LEAD },
     orderBy: { createdAt: 'desc' },
     take: 500,

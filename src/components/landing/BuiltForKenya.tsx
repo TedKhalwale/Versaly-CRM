@@ -28,7 +28,7 @@ const POINTS = [
   },
 ];
 
-const COMING_NEXT = ['AI reply assistant', 'Installable mobile app', 'Multi-branch workspaces'];
+const COMING_NEXT = ['Installable mobile app', 'Field sales check-ins'];
 
 export function BuiltForKenya() {
   return (

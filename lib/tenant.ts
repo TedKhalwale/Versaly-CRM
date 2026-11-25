@@ -8,7 +8,12 @@ export type OrgContext = {
   orgId: string;
   role: string;
   email: string | null;
+  /** Enterprise: set when the user only sees one branch's leads (never for admins). */
+  branchId: string | null;
 };
+
+/** Lead filter for branch-limited users; spread it into every lead query a user can browse. */
+export const branchWhere = (ctx: OrgContext) => (ctx.branchId ? { branchId: ctx.branchId } : {});
 
 /**
  * Returns the authenticated user's workspace context, or null when the caller
@@ -19,7 +24,7 @@ export async function getOrgContext(): Promise<OrgContext | null> {
   const session = await getServerSession(authOptions);
   const user = session?.user;
   if (!user?.id || !user.organizationId) return null;
-  return { userId: user.id, orgId: user.organizationId, role: user.role || 'AGENT', email: user.email || null };
+  return { userId: user.id, orgId: user.organizationId, role: user.role || 'AGENT', email: user.email || null, branchId: user.branchId || null };
 }
 
 export const isManagerRole = (role?: string | null) => role === 'ADMIN' || role === 'MANAGER';

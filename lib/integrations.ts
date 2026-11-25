@@ -1,6 +1,9 @@
 import crypto from 'crypto';
 import prisma from './prisma';
+import { NextResponse } from 'next/server';
 import { webhookUrlError } from './safeUrl';
+import { planHasFeature } from './plans';
+import { upgradeResponse, assertSubscriptionWriteAccess } from './subscription';
 
 export const API_KEY_PREFIX = 'vl_live_'; // keys are verified by hash, so older str_live_ keys keep working
 
@@ -43,4 +46,16 @@ export async function emitWebhookEvent(organizationId: string, event: string, pa
 export function extractBearer(req: Request) {
   const auth = req.headers.get('authorization') || '';
   return auth.replace(/^Bearer\s+/i, '').trim() || req.headers.get('x-api-key') || '';
+}
+
+/** Public API auth for /api/v1: API key, plan feature and (for writes) an active subscription. Returns the key record or an error response. */
+export async function apiAuth(req: Request, write = false) {
+  const auth = await authenticateApiKey(extractBearer(req));
+  if (!auth) return { error: NextResponse.json({ error: 'Invalid or expired API key.' }, { status: 401 }) };
+  if (!planHasFeature(auth.organization?.plan, 'developer_api')) return { error: upgradeResponse('developer_api') };
+  if (write) {
+    const denied = await assertSubscriptionWriteAccess(auth.organizationId);
+    if (denied) return { error: NextResponse.json({ error: denied.reason || 'This workspace is read-only.', readOnly: true }, { status: 402 }) };
+  }
+  return { auth };
 }

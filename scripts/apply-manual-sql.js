@@ -5,9 +5,9 @@ const fs = require('fs');
 const path = require('path');
 const { PrismaClient } = require('@prisma/client');
 
-const FILES = ['2026-11-25-phase6-mpesa.sql', '2026-11-25-phase7-messaging.sql', '2026-11-25-phase8-invoicing.sql'];
+const FILES = ['2026-11-25-phase6-mpesa.sql', '2026-11-25-phase7-messaging.sql', '2026-11-25-phase8-invoicing.sql', '2026-11-25-phase10-enterprise.sql'];
 // A table each file creates; if it already exists, that file was applied before and is skipped.
-const MARKER = { '2026-11-25-phase6-mpesa.sql': 'MpesaAccount', '2026-11-25-phase7-messaging.sql': 'SmsCreditLedger', '2026-11-25-phase8-invoicing.sql': 'SalesInvoice' };
+const MARKER = { '2026-11-25-phase6-mpesa.sql': 'MpesaAccount', '2026-11-25-phase7-messaging.sql': 'SmsCreditLedger', '2026-11-25-phase8-invoicing.sql': 'SalesInvoice', '2026-11-25-phase10-enterprise.sql': 'AuditLog' };
 
 const url = (process.env.DB_URL || '').trim();
 if (!/^postgres(ql)?:\/\//.test(url)) {

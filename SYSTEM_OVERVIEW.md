@@ -128,6 +128,15 @@ Quality tooling: `npm run qa:final` (structural checks), `npm run qa:smoke` (liv
 - Automation triggers: payment received, instalment overdue, plan fully paid. Outbound webhook event `payment.received`.
 - Plan limits: Solo 30 requests/month and 1 shortcode; Starter adds auto-matching; Growth Pro 3 shortcodes and instalments; Enterprise unlimited.
 
+### 4.12d Enterprise (Settings → Enterprise, Settings → Audit trail)
+- **Branches:** users and leads belong to a branch; a branch user only sees that branch's leads, quotes, invoices and payments. Each branch can have its own M-Pesa till and WhatsApp number.
+- **Custom roles:** per-module view/edit/delete/export (`lib/permissions.ts`), carried in the session token and enforced in `src/middleware.ts` for pages and APIs. Admins are never restricted.
+- **Audit trail:** a Prisma query extension (`lib/audit.ts`) records every write to the main records with the signed-in user, and also emits the matching webhook events.
+- **Data Protection Act:** consent and opt-out on leads, STOP replies opt out, contact export and erasure (`lib/compliance.ts`), automatic retention for lost deals (daily cron).
+- **Client portal:** `/portal/<token>` per customer with quotes, invoices and M-Pesa receipts.
+- **Scheduled reports:** weekly or monthly email summary to admins and managers (`lib/scheduledReports.ts`, daily cron).
+- **Public API docs:** `/developers`.
+
 ### 4.13 Billing & subscriptions
 - Plans: **Starter** ($29/mo), **Growth Pro** ($79/mo), **Enterprise Scale** ($199/mo); annual billing discount.
 - 14-day trial; read-only mode when the trial expires, a payment is past due, or the subscription is cancelled; workspace suspension by platform staff.

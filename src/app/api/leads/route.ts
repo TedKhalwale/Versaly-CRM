@@ -8,7 +8,6 @@ import { assertSubscriptionWriteAccess } from '../../../../lib/subscription';
 import prisma from '../../../../lib/prisma';
 import { createNotification, getManagerIds, leadHref } from '../../../../lib/notifications';
 import { executeAutomationWorkflows } from '../../../../lib/workflows';
-import { emitWebhookEvent } from '../../../../lib/integrations';
 
 // GET /api/leads - list all leads (supports ?search= and ?stage= query params)
 export async function GET(req: NextRequest) {
@@ -25,6 +24,7 @@ export async function GET(req: NextRequest) {
   if (!session.user?.organizationId) return NextResponse.json({ error: 'No workspace found for this user.' }, { status: 403 });
   {
     where.organizationId = session.user.organizationId;
+    if (session.user.branchId) where.branchId = session.user.branchId; // branch-limited users
   }
   const assignedTo = searchParams.get('assignedTo');
 
@@ -99,6 +99,7 @@ export async function POST(req: NextRequest) {
     const lead = await prisma.lead.create({
       data: {
         organizationId: session.user.organizationId,
+        branchId: session.user.branchId || null,
         companyName: body.companyName || null,
         contactName: body.contactName,
         jobTitle: body.jobTitle || null,
@@ -120,7 +121,8 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    if (lead.organizationId) { try { await emitWebhookEvent(lead.organizationId, 'lead.created', lead); } catch (e) { console.error('Lead webhook failed:', e); } try { await executeAutomationWorkflows({ organizationId: lead.organizationId, triggerType: 'LEAD_CREATED', leadId: lead.id, eventId: `lead-created:${lead.id}` }); } catch (e) { console.error('Lead-created workflow failed:', e); } }
+    // The "lead.created" webhook is sent by the audit trail (lib/audit.ts) for every way a lead is created.
+    if (lead.organizationId) { try { await executeAutomationWorkflows({ organizationId: lead.organizationId, triggerType: 'LEAD_CREATED', leadId: lead.id, eventId: `lead-created:${lead.id}` }); } catch (e) { console.error('Lead-created workflow failed:', e); } }
 
     if (lead.assignedToId) {
       await createNotification({ userId: lead.assignedToId, type: 'LEAD_ASSIGNED', title: 'New lead assigned', message: `${lead.contactName}${lead.companyName ? ` — ${lead.companyName}` : ''} was assigned to you.`, href: leadHref(lead.id), category: 'lead' });

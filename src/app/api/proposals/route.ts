@@ -14,7 +14,7 @@ export async function GET() {
   if (!ctx) return unauthorized();
   try {
     const proposals = await prisma.proposal.findMany({
-      where: { organizationId: ctx.orgId },
+      where: { organizationId: ctx.orgId, ...(ctx.branchId ? { lead: { branchId: ctx.branchId } } : {}) },
       include: { lead: { select: { ...LEAD_SELECT, phone: true } }, invoice: { select: { id: true, number: true } } },
       orderBy: { createdAt: 'desc' },
     });

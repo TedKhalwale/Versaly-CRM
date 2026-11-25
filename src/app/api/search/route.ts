@@ -52,7 +52,7 @@ export async function GET(req: NextRequest) {
   try {
     const [leads, tasks, proposals, events, outreach, users] = await Promise.all([
       prisma.lead.findMany({
-        where: { organizationId: orgId, OR: [{ contactName: contains }, { companyName: contains }, { email: contains }] },
+        where: { organizationId: orgId, ...(ctx.branchId ? { branchId: ctx.branchId } : {}), OR: [{ contactName: contains }, { companyName: contains }, { email: contains }] },
         select: { id: true, contactName: true, companyName: true, email: true, phone: true, assignedToId: true },
         take: 8,
         orderBy: { updatedAt: 'desc' },

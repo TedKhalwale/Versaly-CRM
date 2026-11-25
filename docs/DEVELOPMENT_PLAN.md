@@ -408,7 +408,9 @@ Customer Success, Copilot and the Activity feed move into contact pages or Repor
 
 ---
 
-## Phase 9: Real AI, field sales and mobile (L) — needs A9
+## Phase 9: Real AI, field sales and mobile (L) — needs A9 ⏸ AI ASSISTANT DEFERRED (25 Nov 2026)
+
+**Decision:** the AI reply assistant is left out for now; it was removed from the plans and the "coming soon" lists. The rest of this phase (field sales, PWA, Swahili, team targets) is still open.
 
 **Goal:** the premium value that justifies Growth Pro and Enterprise.
 
@@ -440,7 +442,11 @@ Customer Success, Copilot and the Activity feed move into contact pages or Repor
 
 ---
 
-## Phase 10: Enterprise tier (M)
+## Phase 10: Enterprise tier (M) ✅ BUILT (25 Nov 2026, awaiting your review)
+
+**What shipped:** branches (users and leads per branch, branch-scoped leads/quotes/invoices/payments, an M-Pesa till and WhatsApp number per branch); custom roles with view/edit/delete/export per module, enforced in middleware for pages and APIs; an automatic audit trail of every create/update/delete with the user (Settings → Audit trail, filters, CSV); webhooks for lead, task, quote, invoice, payment, payment plan and calendar events (created/updated/deleted) from the same hook; Data Protection Act kit (consent checkbox on the website form and on the lead, marketing opt-out incl. STOP replies, contact data export, erasure that keeps KRA invoices but strips the person, retention rule for lost deals); client portal link per customer (`/portal/<token>`: quotes, invoices, M-Pesa receipts); REST API additions (`/api/v1/leads/{id}` GET/PATCH, `/api/v1/quotes`, `/api/v1/invoices`, `/api/v1/payments`) and a public docs page (`/developers`); weekly/monthly email reports. Settings → Enterprise holds branches, roles, retention and reports. Production schema change: `prisma/manual/2026-11-25-phase10-enterprise.sql` (additive only).
+
+**Shortcuts:** a role change reaches a signed-in user when their session refreshes (a few minutes); dashboard and reports totals are not branch-filtered yet; the portal is on the VersalyLabs domain (custom domains later); no status page yet.
 
 **Goal:** the top tier clearly earns its price.
 

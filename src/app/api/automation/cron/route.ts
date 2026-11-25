@@ -6,6 +6,8 @@ import { runBillingCycle } from '../../../../../lib/billing';
 import { runPaymentReminders } from '../../../../../lib/payments';
 import { checkSlaBreaches } from '../../../../../lib/inbox';
 import prisma from '../../../../../lib/prisma';
+import { runRetention } from '../../../../../lib/compliance';
+import { runScheduledReports } from '../../../../../lib/scheduledReports';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 60;
@@ -32,7 +34,9 @@ async function handle(request: NextRequest) {
     const reminders = await runPaymentReminders().catch((e) => ({ error: String(e?.message || e) }));
     const slaOrgs = await prisma.organization.findMany({ where: { inboxSlaMinutes: { not: null } }, select: { id: true } });
     for (const o of slaOrgs) await checkSlaBreaches(o.id).catch(() => undefined);
-    return NextResponse.json({ ok: true, ...result, mail, billing, reminders, executedAt: new Date().toISOString() });
+    const retention = await runRetention().catch((e) => ({ error: String(e?.message || e) }));
+    const reports = await runScheduledReports().catch((e) => ({ error: String(e?.message || e) }));
+    return NextResponse.json({ ok: true, ...result, mail, billing, reminders, retention, reports, executedAt: new Date().toISOString() });
   } catch (error) {
     console.error('Scheduled automation run failed', error);
     return NextResponse.json({ error: 'Scheduled automation run failed.' }, { status: 500 });

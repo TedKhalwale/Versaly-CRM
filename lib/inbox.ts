@@ -293,6 +293,8 @@ export async function sendUnifiedMessage(params: SendUnifiedMessageParams) {
     if (!replySubject && lastMeta.subject) replySubject = /^re:/i.test(lastMeta.subject) ? lastMeta.subject : `Re: ${lastMeta.subject}`;
   }
 
+  if (conversation.channelAccountId) threadMeta = { ...(threadMeta || {}), accountId: conversation.channelAccountId };
+
   const input: SendMessageInput = {
     organizationId,
     conversationId,
@@ -529,6 +531,10 @@ export async function recordInboundChannelMessage(params: {
 
   const sentAt = new Date();
 
+  if (metadata?.channelAccountId && !conversation.channelAccountId) {
+    await prisma.conversation.update({ where: { id: conversation.id }, data: { channelAccountId: String(metadata.channelAccountId) } });
+  }
+
   // 4b. Round-robin: give unowned conversations to the teammate with the fewest open ones.
   if (!conversation.assignedToId) {
     const assignee = await pickRoundRobinAssignee(orgId);
@@ -573,6 +579,11 @@ export async function recordInboundChannelMessage(params: {
       channel,
     },
   });
+
+  // 6b. Data Protection Act: "STOP" / "UNSUBSCRIBE" opts the contact out of marketing messages.
+  if (lead && /^s*(stop|stop all|unsubscribe|acha)s*.?s*$/i.test(content)) {
+    await prisma.lead.update({ where: { id: lead.id }, data: { marketingOptOut: true, optOutAt: sentAt } }).catch(() => undefined);
+  }
 
   // 7. Update Lead outreach status if linked
   if (lead) {

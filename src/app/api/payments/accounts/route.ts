@@ -16,6 +16,7 @@ const view = (a: any) => ({
   tillNumber: a.tillNumber,
   environment: a.environment,
   c2bRegisteredAt: a.c2bRegisteredAt,
+  branchId: a.branchId,
   createdAt: a.createdAt,
 });
 
@@ -62,6 +63,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: e.message || 'Could not reach Safaricom with these credentials.' }, { status: 422 });
   }
 
+  const branchId = b.branchId ? (await prisma.branch.findFirst({ where: { id: String(b.branchId), organizationId: ctx.orgId }, select: { id: true } }))?.id || null : null;
   try {
     const account = await prisma.mpesaAccount.create({
       data: {
@@ -75,6 +77,7 @@ export async function POST(req: NextRequest) {
         consumerSecret: encryptSecret(consumerSecret)!,
         passkey: encryptSecret(passkey)!,
         callbackToken: newSecretToken(),
+        branchId,
       },
     });
     return NextResponse.json({ account: view(account) }, { status: 201 });

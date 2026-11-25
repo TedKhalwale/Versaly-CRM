@@ -44,7 +44,8 @@ export class WhatsAppProvider extends BaseCommunicationProvider {
 
   async sendMessage(input: SendMessageInput): Promise<SendMessageResult> {
     const { recipientAddress, content, organizationId } = input;
-    const account = await this.getAccount(organizationId);
+    // Reply from the number the conversation came in on (Enterprise workspaces can have several).
+    const account = (input.metadata?.accountId && (await this.getAccount(organizationId, input.metadata.accountId))) || (await this.getAccount(organizationId));
 
     const env = await this.envCreds(organizationId);
     const token = account?.accessToken || env.token;

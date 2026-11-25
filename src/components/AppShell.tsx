@@ -21,6 +21,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     pathname.startsWith('/pay/') ||
     pathname.startsWith('/q/') ||
     pathname.startsWith('/i/') ||
+    pathname.startsWith('/portal/') ||
+    pathname === '/developers' ||
     pathname === '/privacy' ||
     pathname === '/terms' ||
     pathname === '/help' ||

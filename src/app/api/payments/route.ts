@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const ctx = await getOrgContext();
   if (!ctx) return unauthorized();
   const q = req.nextUrl.searchParams;
-  const where: any = { organizationId: ctx.orgId };
+  const where: any = { organizationId: ctx.orgId, ...(ctx.branchId ? { lead: { branchId: ctx.branchId } } : {}) };
   if (q.get('view') === 'unmatched') Object.assign(where, { status: 'PAID', leadId: null });
   if (q.get('leadId')) where.leadId = q.get('leadId');
   if (q.get('status')) where.status = q.get('status');
@@ -54,7 +54,8 @@ export async function POST(req: NextRequest) {
   const phone = mpesaPhone(b.phone || lead.phone);
   if (method === 'stk' && !phone) return NextResponse.json({ error: 'Enter a Safaricom number such as 0712 345 678.' }, { status: 400 });
 
-  const account = await getCollectionAccount(ctx.orgId, b.accountId);
+  const branchAccount = !b.accountId && ctx.branchId ? await prisma.mpesaAccount.findFirst({ where: { organizationId: ctx.orgId, branchId: ctx.branchId }, select: { id: true } }) : null;
+  const account = await getCollectionAccount(ctx.orgId, b.accountId || branchAccount?.id);
   if (!account) return NextResponse.json({ error: 'Connect your M-Pesa Paybill or Till first (Payments → Settings).', needsSetup: true }, { status: 400 });
 
   const org = await prisma.organization.findUnique({ where: { id: ctx.orgId }, select: { plan: true } });

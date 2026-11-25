@@ -41,6 +41,8 @@ export async function GET() {
         isActive: true,
         createdAt: true,
         updatedAt: true,
+        customRoleId: true,
+        branchId: true,
         _count: { select: { assignedLeads: true, assignedTasks: true } },
       },
       orderBy: { createdAt: 'asc' },

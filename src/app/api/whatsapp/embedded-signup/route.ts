@@ -4,6 +4,7 @@ import { blockIfFeatureMissing, blockIfReadOnly } from '@/lib/subscription';
 import { getOrgContext, isManagerRole, unauthorized } from '@/lib/tenant';
 import { encryptSecret, generateWebhookSecret } from '@/lib/secretBox';
 import { completeEmbeddedSignup, embeddedSignupConfigured } from '@/lib/whatsapp';
+import { planHasFeature } from '@/lib/plans';
 
 export const runtime = 'nodejs';
 
@@ -38,7 +39,8 @@ export async function POST(req: NextRequest) {
 
   try {
     const r = await completeEmbeddedSignup(code, wabaId, phoneNumberId);
-    await prisma.connectedChannelAccount.deleteMany({ where: { organizationId: ctx.orgId, channel: 'WHATSAPP' } });
+    const org = await prisma.organization.findUnique({ where: { id: ctx.orgId }, select: { plan: true } });
+    await prisma.connectedChannelAccount.deleteMany({ where: { organizationId: ctx.orgId, channel: 'WHATSAPP', ...(planHasFeature(org?.plan, 'branches') ? { externalAccountId: phoneNumberId } : {}) } });
     await prisma.connectedChannelAccount.create({
       data: {
         organizationId: ctx.orgId,

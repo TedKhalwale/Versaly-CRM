@@ -1,4 +1,5 @@
 import { PrismaClient } from '@prisma/client'
+import { auditExtension } from './audit'
 
 function resolveDatabaseUrl(): string | undefined {
   const candidates = [
@@ -42,14 +43,21 @@ const clientOptions = {
 
 let prisma: PrismaClient
 
+// Every write to business records also lands in the audit trail and the workspace's webhooks (lib/audit.ts).
+// Typed as the plain client so existing code and transaction types are unchanged.
+const create = () => {
+  const base = new PrismaClient(clientOptions as any)
+  return base.$extends(auditExtension(base) as any) as unknown as PrismaClient
+}
+
 if (process.env.NODE_ENV === 'production') {
-  prisma = new PrismaClient(clientOptions as any)
+  prisma = create()
 } else {
   // In development, we need to avoid creating multiple instances
   // @ts-ignore
   if (!global.prisma) {
     // @ts-ignore
-    global.prisma = new PrismaClient(clientOptions as any)
+    global.prisma = create()
   }
   // @ts-ignore
   prisma = global.prisma

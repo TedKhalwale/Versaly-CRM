@@ -30,7 +30,16 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ error: 'User not found in your workspace' }, { status: 404 });
     }
 
-    const data: { name?: string; email?: string; role?: AllowedRole; isActive?: boolean; password?: string } = {};
+    const data: { name?: string; email?: string; role?: AllowedRole; isActive?: boolean; password?: string; customRoleId?: string | null; branchId?: string | null } = {};
+
+    // Enterprise: custom role and branch must belong to the same workspace ('' or null clears them).
+    for (const [key, model] of [['customRoleId', 'customRole'], ['branchId', 'branch']] as const) {
+      if (body[key] === undefined) continue;
+      if (!body[key]) { data[key] = null; continue; }
+      const found = await (prisma as any)[model].findFirst({ where: { id: String(body[key]), organizationId: session.user.organizationId }, select: { id: true } });
+      if (!found) return NextResponse.json({ error: key === 'branchId' ? 'Branch not found' : 'Role not found' }, { status: 400 });
+      data[key] = found.id;
+    }
 
     if (body.name !== undefined) {
       const name = String(body.name).trim();
@@ -67,7 +76,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const user = await prisma.user.update({
       where: { id: params.id },
       data,
-      select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true, updatedAt: true },
+      select: { id: true, name: true, email: true, role: true, isActive: true, customRoleId: true, branchId: true, createdAt: true, updatedAt: true },
     });
 
     return NextResponse.json(user);

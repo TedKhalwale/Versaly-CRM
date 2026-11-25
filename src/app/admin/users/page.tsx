@@ -30,6 +30,8 @@ type User = {
   email: string;
   role: Role;
   isActive: boolean;
+  customRoleId?: string | null;
+  branchId?: string | null;
   createdAt: string;
   _count?: {
     assignedLeads: number;
@@ -83,6 +85,7 @@ export default function UserManagementPage() {
 
   // Form states
   const [createForm, setCreateForm] = useState({ name: '', email: '', password: '', role: 'AGENT' as Role });
+  const [extras, setExtras] = useState<{ roles: { id: string; name: string }[]; branches: { id: string; name: string }[] }>({ roles: [], branches: [] });
   const [inviteForm, setInviteForm] = useState({ email: '', role: 'AGENT' as Role });
   const [generatedInvite, setGeneratedInvite] = useState<{ url: string; email: string; role: string } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -113,6 +116,9 @@ export default function UserManagementPage() {
         return;
       }
       loadData();
+      Promise.all([fetch('/api/roles').then((r) => r.json()), fetch('/api/branches').then((r) => r.json())])
+        .then(([r, b]) => setExtras({ roles: r.roles || [], branches: b.branches || [] }))
+        .catch(() => undefined);
     }
     if (status === 'unauthenticated') router.replace('/auth/signin');
   }, [status, session, router]);
@@ -531,6 +537,18 @@ export default function UserManagementPage() {
                               </option>
                             ))}
                           </select>
+                          {user.role !== 'ADMIN' && extras.roles.length > 0 && (
+                            <select aria-label="Custom role" value={user.customRoleId || ''} disabled={savingId === user.id} onChange={(e) => handleUpdateUser(user, { customRoleId: e.target.value || null })} className="mt-1 block rounded-lg border border-gray-600 bg-transparent px-2 py-1 text-[11px] text-gray-300">
+                              <option value="" className="bg-gray-900">Standard access</option>
+                              {extras.roles.map((r) => <option key={r.id} value={r.id} className="bg-gray-900">{r.name}</option>)}
+                            </select>
+                          )}
+                          {user.role !== 'ADMIN' && extras.branches.length > 0 && (
+                            <select aria-label="Branch" value={user.branchId || ''} disabled={savingId === user.id} onChange={(e) => handleUpdateUser(user, { branchId: e.target.value || null })} className="mt-1 block rounded-lg border border-gray-600 bg-transparent px-2 py-1 text-[11px] text-gray-300">
+                              <option value="" className="bg-gray-900">All branches</option>
+                              {extras.branches.map((b) => <option key={b.id} value={b.id} className="bg-gray-900">{b.name}</option>)}
+                            </select>
+                          )}
                         </td>
 
                         {/* Workload */}

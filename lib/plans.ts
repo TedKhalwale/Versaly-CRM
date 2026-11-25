@@ -46,6 +46,12 @@ export const FEATURES = {
   instalment_plans: { label: 'Instalment plans, payment reminders & debtor ageing', minPlan: 'GROWTH_PRO' },
   sms: { label: 'Bulk SMS & SMS reminders (prepaid credits)', minPlan: 'STARTER' },
   invoicing: { label: 'Invoices with M-Pesa pay links & KRA eTIMS', minPlan: 'GROWTH_PRO' },
+  branches: { label: 'Multiple branches, each with its own leads, M-Pesa shortcode & WhatsApp number', minPlan: 'ENTERPRISE' },
+  custom_roles: { label: 'Custom roles with per-module permissions', minPlan: 'ENTERPRISE' },
+  audit_log: { label: 'Audit trail of every change, with CSV export', minPlan: 'ENTERPRISE' },
+  client_portal: { label: 'Client portal for quotes, invoices & payment history', minPlan: 'ENTERPRISE' },
+  scheduled_reports: { label: 'Weekly or monthly summary emailed to managers', minPlan: 'ENTERPRISE' },
+  data_retention: { label: 'Automatic data-retention rules (Data Protection Act)', minPlan: 'ENTERPRISE' },
   sms_sender_id: { label: 'Your own SMS sender name', minPlan: 'ENTERPRISE' },
   email_inbox: { label: 'Team inbox for your own email address', minPlan: 'STARTER' },
   automations: { label: 'Workflow automations', minPlan: 'STARTER' },
@@ -118,7 +124,7 @@ export const PLANS: Record<PlanKey, PlanDetails> = {
     description: 'For sales and collections teams that run on WhatsApp and need automation without limits.',
     popular: true,
     features: ['Everything in Starter', ...limitLines('GROWTH_PRO'), ...featuresFor('GROWTH_PRO'), 'Priority email & WhatsApp support'],
-    comingSoon: ['AI reply assistant'],
+    comingSoon: [],
   },
   ENTERPRISE: {
     key: 'ENTERPRISE',
@@ -126,7 +132,7 @@ export const PLANS: Record<PlanKey, PlanDetails> = {
     priceKes: { monthly: 34900, annual: 29900 },
     description: 'For multi-branch businesses that need high volume, more seats and hands-on onboarding.',
     features: ['Everything in Growth Pro', ...limitLines('ENTERPRISE'), ...featuresFor('ENTERPRISE'), `${PLAN_QUOTAS.ENTERPRISE.apiKeys} developer API keys`, 'Guided onboarding & priority support'],
-    comingSoon: ['Multiple branches & WhatsApp numbers', 'Audit log export', 'Custom roles'],
+    comingSoon: [],
   },
 };
 

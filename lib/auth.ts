@@ -4,6 +4,7 @@ import CredentialsProvider from 'next-auth/providers/credentials'
 import bcrypt from 'bcryptjs'
 import { getPlatformAdminEmails } from './platformAdmin'
 import { getAuthSecret } from './authSecret'
+import type { Permissions } from './permissions'
 
 // Extend the default Session/JWT types to include role & organization
 declare module 'next-auth' {
@@ -28,6 +29,8 @@ declare module 'next-auth' {
       plan?: string | null
       isPlatformAdmin?: boolean
       emailVerified?: boolean
+      permissions?: Permissions | null
+      branchId?: string | null
     }
   }
 }
@@ -41,6 +44,8 @@ declare module 'next-auth/jwt' {
     plan?: string | null
     isPlatformAdmin?: boolean
     emailVerified?: boolean
+    permissions?: Permissions | null
+    branchId?: string | null
   }
 }
 
@@ -127,12 +132,13 @@ export const authOptions: NextAuthOptions = {
         token.plan = user.plan
         token.emailVerified = Boolean(user.emailVerified)
         token.isPlatformAdmin = getPlatformAdminEmails().includes((user.email || '').toLowerCase())
-      } else if (token.id && token.id !== DISABLED) {
+      }
+      if (token.id && token.id !== DISABLED) {
         // Re-read role, workspace and active status on every server-side session read, so a
         // deactivated user or a role/plan change takes effect immediately rather than after 8 hours.
         const fresh = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { isActive: true, role: true, emailVerified: true, organizationId: true, organization: { select: { name: true, plan: true } } },
+          select: { isActive: true, role: true, emailVerified: true, organizationId: true, branchId: true, customRole: { select: { permissions: true } }, organization: { select: { name: true, plan: true } } },
         })
         if (!fresh || !fresh.isActive) {
           // Not a valid identity any more: ids that match nothing, no workspace, no admin rights.
@@ -143,6 +149,9 @@ export const authOptions: NextAuthOptions = {
         token.organizationName = fresh.organization?.name
         token.plan = fresh.organization?.plan
         token.emailVerified = Boolean(fresh.emailVerified)
+        // Admins are never limited by a custom role.
+        token.permissions = fresh.role === 'ADMIN' ? null : ((fresh.customRole?.permissions as Permissions | undefined) ?? null)
+        token.branchId = fresh.role === 'ADMIN' ? null : fresh.branchId
       }
 
       return token
@@ -155,6 +164,8 @@ export const authOptions: NextAuthOptions = {
         session.user.organizationName = token.organizationName
         session.user.plan = token.plan
         session.user.emailVerified = Boolean(token.emailVerified)
+        session.user.permissions = token.permissions ?? null
+        session.user.branchId = token.branchId ?? null
         session.user.isPlatformAdmin = Boolean(
           token.isPlatformAdmin ||
           (session.user.email && getPlatformAdminEmails().includes(session.user.email.toLowerCase()))

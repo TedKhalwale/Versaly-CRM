@@ -29,7 +29,7 @@ export async function GET(
     },
   });
 
-  if (!lead || !session.user?.organizationId || lead.organizationId !== session.user.organizationId) {
+  if (!lead || !session.user?.organizationId || lead.organizationId !== session.user.organizationId || (session.user.branchId && lead.branchId !== session.user.branchId)) {
     return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
   }
 
@@ -51,9 +51,9 @@ export async function PATCH(
   const body = await req.json();
   const existing = await prisma.lead.findUnique({
     where: { id: params.id },
-    select: { id: true, contactName: true, assignedToId: true, pipelineStage: true, organizationId: true, customFields: true }
+    select: { id: true, contactName: true, assignedToId: true, pipelineStage: true, organizationId: true, customFields: true, branchId: true, marketingOptOut: true }
   });
-  if (!existing || !session.user?.organizationId || existing.organizationId !== session.user.organizationId) {
+  if (!existing || !session.user?.organizationId || existing.organizationId !== session.user.organizationId || (session.user.branchId && existing.branchId !== session.user.branchId)) {
     return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
   }
 
@@ -81,6 +81,14 @@ export async function PATCH(
     if (field in body) {
       data[field] = body[field] === '' ? null : body[field];
     }
+  }
+  if ('marketingOptOut' in body) {
+    data.marketingOptOut = Boolean(body.marketingOptOut);
+    if (data.marketingOptOut !== existing.marketingOptOut) data.optOutAt = data.marketingOptOut ? new Date() : null;
+  }
+  if ('consentSource' in body) {
+    data.consentSource = String(body.consentSource || '').slice(0, 120) || null;
+    data.consentAt = data.consentSource ? new Date() : null;
   }
 
   if (data.assignedToId) {
@@ -160,9 +168,9 @@ export async function DELETE(
   try {
     const existing = await prisma.lead.findUnique({
       where: { id: params.id },
-      select: { id: true, organizationId: true }
+      select: { id: true, organizationId: true, branchId: true }
     });
-    if (!existing || !session.user?.organizationId || existing.organizationId !== session.user.organizationId) {
+    if (!existing || !session.user?.organizationId || existing.organizationId !== session.user.organizationId || (session.user.branchId && existing.branchId !== session.user.branchId)) {
       return NextResponse.json({ error: 'Lead not found' }, { status: 404 });
     }
 

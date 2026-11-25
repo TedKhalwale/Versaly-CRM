@@ -47,6 +47,7 @@ export default function LeadCapturePage() {
   <input name="phone" placeholder="Phone / WhatsApp" type="tel">
   <input name="email" placeholder="Email" type="email">
   <textarea name="message" placeholder="How can we help?"></textarea>
+  <label><input type="checkbox" name="consent" value="yes"> I agree to be contacted about my enquiry.</label>
   <button type="submit">Send</button>
   <p id="vl-lead-msg" role="status"></p>
 </form>
@@ -56,7 +57,7 @@ document.getElementById('vl-lead-form').addEventListener('submit', async functio
   var f = new FormData(this), msg = document.getElementById('vl-lead-msg');
   if (!f.get('phone') && !f.get('email')) { msg.textContent = 'Please add a phone number or email.'; return; }
   var res = await fetch('${endpoint}', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: f.get('name'), phone: f.get('phone'), email: f.get('email'), message: f.get('message') }) });
+    body: JSON.stringify({ name: f.get('name'), phone: f.get('phone'), email: f.get('email'), message: f.get('message'), consent: f.get('consent') === 'yes' }) });
   var data = await res.json().catch(function () { return {}; });
   msg.textContent = res.ok ? 'Thank you! We will get back to you shortly.' : (data.error || 'Something went wrong. Please try again.');
   if (res.ok) this.reset();

@@ -96,6 +96,7 @@ export async function captureLead(input: CaptureInput, options: { defaultSource?
       contactName: data.contactName, email: data.email || null, companyName: data.companyName, phone: data.phone, website: data.website,
       location: data.location, jobTitle: data.jobTitle, notes: data.notes, leadSource: data.leadSource as any,
       organizationId: options.organizationId,
+      ...(input.consent === true || input.consent === 'yes' || input.consent === 'true' ? { consentAt: new Date(), consentSource: options.channel.toLowerCase().replace(/_/g, ' ') } : {}),
       pipelineStage: stages.active[0] || 'NEW_LEAD', assignedToId,
     } });
     await logLeadActivity(tx, lead.id, 'LEAD_CAPTURE', 'External lead captured', { channel: options.channel, externalSource: data.externalSource, autoAssigned: Boolean(assignedToId) });

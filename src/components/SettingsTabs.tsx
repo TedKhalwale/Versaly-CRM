@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useSession } from 'next-auth/react';
 
 /** One tab bar for every settings page, so each setting is reachable from any of them. */
-const TABS: { href: string; label: string; adminOnly?: boolean }[] = [
+const TABS: { href: string; label: string; adminOnly?: boolean; managerOnly?: boolean }[] = [
   { href: '/settings', label: 'Profile' },
   { href: '/admin/users', label: 'Team', adminOnly: true },
   { href: '/settings/pipeline', label: 'Pipeline' },
@@ -15,6 +15,8 @@ const TABS: { href: string; label: string; adminOnly?: boolean }[] = [
   { href: '/settings/messaging', label: 'Messaging & SMS' },
   { href: '/settings/invoicing', label: 'Invoicing' },
   { href: '/integrations', label: 'Developer API' },
+  { href: '/settings/enterprise', label: 'Enterprise', adminOnly: true },
+  { href: '/settings/audit', label: 'Audit trail', managerOnly: true },
   { href: '/notifications', label: 'Notifications' },
   { href: '/settings/billing', label: 'Billing' },
 ];
@@ -23,9 +25,10 @@ export default function SettingsTabs() {
   const pathname = usePathname();
   const { data: session } = useSession();
   const isAdmin = session?.user?.role === 'ADMIN';
+  const isManager = isAdmin || session?.user?.role === 'MANAGER';
   return (
     <nav aria-label="Settings" className="mb-6 flex gap-1 overflow-x-auto border-b border-white/10 pb-px">
-      {TABS.filter((t) => !t.adminOnly || isAdmin).map((t) => {
+      {TABS.filter((t) => (!t.adminOnly || isAdmin) && (!t.managerOnly || isManager)).map((t) => {
         const active = pathname === t.href;
         return (
           <Link

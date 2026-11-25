@@ -22,11 +22,12 @@ export abstract class BaseCommunicationProvider implements CommunicationProvider
   /**
    * Helper to retrieve connected channel account credentials securely for an organization.
    */
-  protected async getAccount(organizationId: string) {
+  protected async getAccount(organizationId: string, accountId?: string | null) {
     const account = await prisma.connectedChannelAccount.findFirst({
       where: {
         organizationId,
         channel: this.channel,
+        ...(accountId ? { id: accountId } : {}),
       },
       orderBy: { updatedAt: 'desc' },
     });
