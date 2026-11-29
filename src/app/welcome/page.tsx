@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { INDUSTRY_TEMPLATES } from '@/lib/industryTemplates';
+import { onboarding } from '@/components/OnboardingReturnBar';
 
 type Status = { needed: boolean; industry: string | null; steps: { pipeline: boolean; contacts: boolean; channels: boolean; team: boolean } };
 
@@ -38,6 +39,7 @@ export default function WelcomePage() {
         if (s.industry) setIndustry(s.industry);
       });
   useEffect(() => {
+    onboarding.start();
     load();
   }, []);
 
@@ -55,7 +57,10 @@ export default function WelcomePage() {
   }
 
   async function finish() {
-    if (await post({ action: 'finish' })) router.push('/dashboard');
+    if (await post({ action: 'finish' })) {
+      onboarding.end();
+      router.push('/dashboard');
+    }
   }
 
   if (!status) return <p className="p-8 text-sm text-gray-400">Loading…</p>;
@@ -95,7 +100,7 @@ export default function WelcomePage() {
           <p>Import your existing customers from Excel or Google Sheets, or add your first lead by hand.</p>
           <div className="mt-3 flex flex-wrap gap-3">
             <Link href="/leads/import" className="btn-primary px-4 py-2 text-sm">Import a spreadsheet</Link>
-            <Link href="/leads" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Add a lead</Link>
+            <Link href="/leads?new=1" className="rounded-xl border border-white/20 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">Add a lead</Link>
           </div>
         </Step>
 

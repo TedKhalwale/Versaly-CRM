@@ -5,6 +5,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import CustomFieldInputs, { useCustomFields, type CustomValues } from '@/components/CustomFieldInputs';
 import { useSession } from 'next-auth/react';
+import { useRouter } from 'next/navigation';
+import { onboarding } from '@/components/OnboardingReturnBar';
 import {
   PipelineStageItem,
   DEFAULT_PIPELINE_STAGES,
@@ -116,7 +118,10 @@ export default function LeadsPage() {
   const [search, setSearch] = useState('');
   const [stageFilter, setStageFilter] = useState('');
   const [sourceFilter, setSourceFilter] = useState('');
+  const router = useRouter();
   const [showForm, setShowForm] = useState(false);
+  // Opened from the setup checklist ("Add a lead"): show the form straight away.
+  useEffect(() => { if (new URLSearchParams(window.location.search).get('new') === '1') setShowForm(true); }, []);
   const [form, setForm] = useState(emptyForm());
   const customFields = useCustomFields();
   const canManage = ['ADMIN', 'MANAGER'].includes(session?.user?.role || '');
@@ -264,6 +269,7 @@ export default function LeadsPage() {
 
       setForm(emptyForm());
       setShowForm(false);
+      if (onboarding.active()) { router.push('/welcome'); return; }
       await fetchLeads();
     } catch {
       setFormError('Something went wrong. Please try again.');

@@ -138,12 +138,16 @@ export const authOptions: NextAuthOptions = {
         // deactivated user or a role/plan change takes effect immediately rather than after 8 hours.
         const fresh = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { isActive: true, role: true, emailVerified: true, organizationId: true, branchId: true, customRole: { select: { permissions: true } }, organization: { select: { name: true, plan: true } } },
+          select: { isActive: true, name: true, email: true, role: true, emailVerified: true, organizationId: true, branchId: true, customRole: { select: { permissions: true } }, organization: { select: { name: true, plan: true } } },
         })
         if (!fresh || !fresh.isActive) {
           // Not a valid identity any more: ids that match nothing, no workspace, no admin rights.
           return { ...token, id: DISABLED, email: null, role: undefined, organizationId: null, isPlatformAdmin: false }
         }
+        // Name and email too, so a profile change shows up without signing out.
+        token.name = fresh.name
+        token.email = fresh.email
+        token.isPlatformAdmin = getPlatformAdminEmails().includes(fresh.email.toLowerCase())
         token.role = fresh.role
         token.organizationId = fresh.organizationId
         token.organizationName = fresh.organization?.name

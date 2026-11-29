@@ -3,10 +3,12 @@
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
+import { useSession } from 'next-auth/react';
 import AuthCard from '@/components/AuthCard';
 
 function Verify() {
   const token = useSearchParams().get('token') || '';
+  const { update } = useSession();
   const [state, setState] = useState<'working' | 'done' | 'error'>('working');
   const [error, setError] = useState('');
 
@@ -21,6 +23,7 @@ function Verify() {
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Could not confirm your email.');
         setState('done');
+        update(); // drop the "confirm your email" banner without signing out
       })
       .catch((err) => {
         setState('error');

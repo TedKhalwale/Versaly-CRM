@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '../../../../lib/auth';
 import { assertSubscriptionWriteAccess } from '../../../../lib/subscription';
 import prisma from '../../../../lib/prisma';
+import { getPlatformAdminEmails } from '../../../../lib/platformAdmin';
 
 // GET /api/settings - fetch the signed-in user's profile
 export async function GET() {
@@ -26,7 +27,7 @@ export async function PATCH(request: Request) {
 
   try {
     const body = await request.json();
-    const data: { name?: string; email?: string } = {};
+    const data: { name?: string; email?: string; emailVerified?: null } = {};
 
     if (body.name !== undefined) {
       if (!String(body.name).trim()) {
@@ -40,10 +41,18 @@ export async function PATCH(request: Request) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         return NextResponse.json({ error: 'Enter a valid email address' }, { status: 400 });
       }
-      data.email = email;
+      const current = session.user.email?.toLowerCase();
+      // Platform-admin rights follow the email address, so nobody can switch to one.
+      if (email !== current && getPlatformAdminEmails().includes(email)) {
+        return NextResponse.json({ error: 'That email is already in use' }, { status: 409 });
+      }
+      if (email !== current) {
+        data.email = email;
+        data.emailVerified = null; // the new address has to be confirmed again
+      }
     }
 
-    if (Object.keys(data).length === 0) {
+    if (body.name === undefined && body.email === undefined) {
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 });
     }
 

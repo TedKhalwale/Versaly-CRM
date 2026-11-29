@@ -8,6 +8,7 @@ import Sidebar from '@/components/sidebar';
 import CommandPalette from '@/components/CommandPalette';
 import NotificationBell from '@/components/NotificationBell';
 import SubscriptionStatusBanner from '@/components/SubscriptionStatusBanner';
+import OnboardingReturnBar from '@/components/OnboardingReturnBar';
 import VersalyLabsLogo from '@/components/VersalyLabsLogo';
 
 export default function AppShell({ children }: { children: React.ReactNode }) {
@@ -72,6 +73,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
       <main className="crm-system min-w-0 flex-1 p-3 pt-16 sm:p-5 sm:pt-16 lg:ml-64 lg:p-8 lg:pt-14">
         <SubscriptionStatusBanner />
+        <OnboardingReturnBar />
         {children}
       </main>
     </>
