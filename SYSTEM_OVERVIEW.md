@@ -16,10 +16,10 @@ Brand: **Versaly Labs**. Default currency: KES (workspaces can pick USD, KES, EU
 
 | Attribute | Detail |
 | :-- | :-- |
-| Live URL | https://versaly-crm.vercel.app |
+| Live URL | https://versalylabs-crm.vercel.app |
 | Hosting | Vercel (serverless, Node runtime) |
 | Database | Managed PostgreSQL via Prisma Postgres (Vercel integration) |
-| Repository | GitHub `versalylabs/Versaly-CRM`, branch `main` |
+| Repository | GitHub `TedKhalwale/Versaly-CRM`, branch `main` |
 | Framework | Next.js 14.2.5 (App Router), React 18.3, TypeScript 5.5 |
 | Styling / UI | Tailwind CSS 3, framer-motion, lucide-react; custom "Glorase" display font + Inter |
 | Auth | NextAuth v4, Credentials provider, JWT sessions (8 h) |

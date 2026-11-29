@@ -58,7 +58,7 @@ if (
 ) {
   process.env.NEXTAUTH_URL = process.env.VERCEL_URL
     ? `https://${process.env.VERCEL_URL}`
-    : 'https://versaly-crm.vercel.app';
+    : 'https://versalylabs-crm.vercel.app';
 }
 
 // No fallback secret: a missing secret must fail loudly (see lib/authSecret.ts).

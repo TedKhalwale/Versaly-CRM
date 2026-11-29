@@ -19,7 +19,7 @@ const quicksand = Quicksand({
 
 // Icons and the link-preview image come from src/app (favicon.ico, icon.svg, apple-icon.png, opengraph-image.png).
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXTAUTH_URL || 'https://versaly-crm.vercel.app'),
+  metadataBase: new URL(process.env.NEXTAUTH_URL || 'https://versalylabs-crm.vercel.app'),
   title: {
     default: 'VersalyLabs CRM: leads, WhatsApp and follow-ups in one place',
     template: '%s | VersalyLabs CRM',

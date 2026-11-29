@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: 'VersalyLabs CRM REST API: leads, quotes, invoices and M-Pesa payments, plus signed webhooks.',
 };
 
-const BASE = 'https://versaly-crm.vercel.app/api/v1';
+const BASE = 'https://versalylabs-crm.vercel.app/api/v1';
 
 const ENDPOINTS: { method: string; path: string; about: string; example?: string }[] = [
   { method: 'GET', path: '/leads?search=', about: 'Your newest 100 leads, optionally filtered by name, email or company.' },
