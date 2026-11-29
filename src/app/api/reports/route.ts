@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { branchChildWhere } from '../../../../lib/tenant';
 import { getStageGroups } from '@/lib/stages';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../../../lib/auth';
@@ -46,22 +47,26 @@ export async function GET(req: NextRequest) {
     const stages = await getStageGroups(organizationId);
     const ACTIVE_STAGES = stages.active;
     const orgWhere = organizationId ? { organizationId } : {};
+    const branch = session.user.branchId || null;
+    const branchLead = branch ? { branchId: branch } : {};
     const leadOwnerWhere = {
       ...orgWhere,
+      ...branchLead,
       ...(scope === 'mine' ? { assignedToId: session.user.id } : {}),
     };
     const taskOwnerWhere = {
       ...orgWhere,
+      AND: [branchChildWhere(branch)],
       ...(scope === 'mine' ? { assignedToId: session.user.id } : {}),
     };
     const createdSince = start ? { gte: start } : undefined;
     const leadWhere: any = { ...leadOwnerWhere, ...(createdSince ? { createdAt: createdSince } : {}) };
     const outreachWhere: any = {
-      ...(scope === 'mine' ? { lead: { is: leadOwnerWhere } } : (organizationId ? { lead: { is: { organizationId } } } : {})),
+      ...({ lead: { is: leadOwnerWhere } }),
       ...(createdSince ? { sentAt: createdSince } : {}),
     };
     const proposalWhere: any = {
-      ...(scope === 'mine' ? { lead: { is: leadOwnerWhere } } : (organizationId ? { lead: { is: { organizationId } } } : {})),
+      ...({ lead: { is: leadOwnerWhere } }),
       ...(createdSince ? { createdAt: createdSince } : {}),
     };
     const taskWhere: any = { ...taskOwnerWhere, ...(createdSince ? { createdAt: createdSince } : {}) };
@@ -158,9 +163,9 @@ export async function GET(req: NextRequest) {
 
     let agents: any[] = [];
     if (canViewTeam && scope === 'team') {
-      const users = await prisma.user.findMany({ where: { isActive: true, ...(organizationId ? { organizationId } : {}) }, select: { id: true, name: true, email: true, role: true }, orderBy: { name: 'asc' } });
-      const allLeads = await prisma.lead.findMany({ where: { ...(organizationId ? { organizationId } : {}) }, select: { assignedToId: true, pipelineStage: true, dealValue: true } });
-      const allTasks = await prisma.task.findMany({ where: { ...(organizationId ? { organizationId } : {}) }, select: { assignedToId: true, completed: true, dueDate: true } });
+      const users = await prisma.user.findMany({ where: { isActive: true, ...(organizationId ? { organizationId } : {}), ...branchLead }, select: { id: true, name: true, email: true, role: true }, orderBy: { name: 'asc' } });
+      const allLeads = await prisma.lead.findMany({ where: { ...(organizationId ? { organizationId } : {}), ...branchLead }, select: { assignedToId: true, pipelineStage: true, dealValue: true } });
+      const allTasks = await prisma.task.findMany({ where: { ...(organizationId ? { organizationId } : {}), AND: [branchChildWhere(branch)] }, select: { assignedToId: true, completed: true, dueDate: true } });
       const today = new Date();
       agents = users.map((user) => {
         const userLeads = allLeads.filter((lead) => lead.assignedToId === user.id);

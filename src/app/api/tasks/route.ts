@@ -1,4 +1,5 @@
 import { blockIfReadOnly } from '../../../../lib/subscription';
+import { branchChildWhere } from '../../../../lib/tenant';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../../../lib/auth';
@@ -23,7 +24,7 @@ export async function GET(req: NextRequest) {
   const p = searchParams.get('priority');
   const search = searchParams.get('search')?.trim();
   if (!session.user?.organizationId) return NextResponse.json({ error: 'No workspace found for this user.' }, { status: 403 });
-  const where: any = { organizationId: session.user.organizationId };
+  const where: any = { organizationId: session.user.organizationId, AND: [branchChildWhere(session.user.branchId)] };
   if (status === 'completed') where.completed = true;
   if (status === 'open') where.completed = false;
   if (p) where.priority = p.toLowerCase();

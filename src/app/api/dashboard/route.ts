@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { branchChildWhere } from '../../../../lib/tenant';
 import { getStageGroups } from '@/lib/stages';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '../../../../lib/auth';
@@ -23,12 +24,16 @@ export async function GET(req: NextRequest) {
     const stageGroups = await getStageGroups(organizationId);
     const ACTIVE_STAGES = stageGroups.active;
     const orgWhere = organizationId ? { organizationId } : {};
+    const branch = session.user.branchId || null;
+    const branchLead = branch ? { branchId: branch } : {};
     const ownerWhere = {
       ...orgWhere,
+      ...branchLead,
       ...(scope === 'mine' ? { assignedToId: session.user.id } : {}),
     };
     const taskOwnerWhere = {
       ...orgWhere,
+      AND: [branchChildWhere(branch)],
       ...(scope === 'mine' ? { assignedToId: session.user.id } : {}),
     };
 
@@ -79,8 +84,8 @@ export async function GET(req: NextRequest) {
       prisma.lead.groupBy({ by: ['pipelineStage'], where: leadWhere(), _count: { _all: true }, _sum: { dealValue: true } }),
       prisma.task.findMany({ where: taskWhere({ completed: false }), include: { lead: { select: { id: true, contactName: true, companyName: true } }, assignedTo: { select: { id: true, name: true, email: true } } }, orderBy: [{ dueDate: 'asc' }, { createdAt: 'desc' }], take: 6 }),
       prisma.lead.findMany({ where: leadWhere(), select: { id: true, contactName: true, companyName: true, pipelineStage: true, dealValue: true, createdAt: true, assignedTo: { select: { id: true, name: true, email: true } } }, orderBy: { createdAt: 'desc' }, take: 5 }),
-      prisma.outreachLog.findMany({ where: scope === 'mine' ? { lead: { is: ownerWhere } } : (organizationId ? { lead: { is: { organizationId } } } : {}), include: { lead: { select: { id: true, contactName: true, companyName: true } } }, orderBy: { sentAt: 'desc' }, take: 5 }),
-      prisma.proposal.findMany({ where: scope === 'mine' ? { lead: { is: ownerWhere } } : (organizationId ? { lead: { is: { organizationId } } } : {}), include: { lead: { select: { id: true, contactName: true, companyName: true } } }, orderBy: { updatedAt: 'desc' }, take: 5 }),
+      prisma.outreachLog.findMany({ where: { lead: { is: ownerWhere } }, include: { lead: { select: { id: true, contactName: true, companyName: true } } }, orderBy: { sentAt: 'desc' }, take: 5 }),
+      prisma.proposal.findMany({ where: { lead: { is: ownerWhere } }, include: { lead: { select: { id: true, contactName: true, companyName: true } } }, orderBy: { updatedAt: 'desc' }, take: 5 }),
       // Real weekly client tasks (excluding generic onboarding system tasks without leadId)
       prisma.task.findMany({
         where: {
@@ -96,8 +101,7 @@ export async function GET(req: NextRequest) {
       // Real weekly client outreach
       prisma.outreachLog.findMany({
         where: {
-          ...(organizationId ? { lead: { is: { organizationId } } } : {}),
-          ...(scope === 'mine' ? { lead: { is: ownerWhere } } : {}),
+          lead: { is: ownerWhere },
           sentAt: { gte: past7DaysStart },
         },
         select: { sentAt: true },
@@ -108,6 +112,7 @@ export async function GET(req: NextRequest) {
           conversation: {
             is: {
               ...orgWhere,
+              ...branchChildWhere(branch),
               ...(scope === 'mine' ? { assignedUserId: session.user.id } : {}),
             },
           },
@@ -121,19 +126,19 @@ export async function GET(req: NextRequest) {
     let unassigned = { leads: 0, tasks: 0 };
     if (canViewTeam && scope === 'team') {
       const users = await prisma.user.findMany({
-        where: { isActive: true, ...(organizationId ? { organizationId } : {}) },
+        where: { isActive: true, ...(organizationId ? { organizationId } : {}), ...branchLead },
         select: {
           id: true, name: true, email: true, role: true,
           _count: { select: { assignedLeads: true, assignedTasks: { where: { completed: false } } } },
         },
         orderBy: { name: 'asc' },
       });
-      const overdueByUser = await prisma.task.groupBy({ by: ['assignedToId'], where: { ...orgWhere, completed: false, dueDate: { lt: startOfToday }, assignedToId: { not: null } }, _count: { _all: true } });
+      const overdueByUser = await prisma.task.groupBy({ by: ['assignedToId'], where: { ...orgWhere, AND: [branchChildWhere(branch)], completed: false, dueDate: { lt: startOfToday }, assignedToId: { not: null } }, _count: { _all: true } });
       const overdueMap = new Map(overdueByUser.map((item) => [item.assignedToId, item._count._all]));
       workload = users.map((user) => ({ id: user.id, name: user.name || user.email, email: user.email, role: user.role, leads: user._count.assignedLeads, openTasks: user._count.assignedTasks, overdueTasks: overdueMap.get(user.id) || 0 }));
       const [unassignedLeads, unassignedTasks] = await Promise.all([
-        prisma.lead.count({ where: { ...orgWhere, assignedToId: null } }),
-        prisma.task.count({ where: { ...orgWhere, assignedToId: null, completed: false } }),
+        prisma.lead.count({ where: { ...orgWhere, ...branchLead, assignedToId: null } }),
+        prisma.task.count({ where: { ...orgWhere, AND: [branchChildWhere(branch)], assignedToId: null, completed: false } }),
       ]);
       unassigned = { leads: unassignedLeads, tasks: unassignedTasks };
     }

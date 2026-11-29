@@ -1,4 +1,5 @@
 import { blockIfReadOnly } from '../../../../../lib/subscription';
+import { branchChildWhere } from '../../../../../lib/tenant';
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth';
@@ -23,7 +24,8 @@ export async function GET(req: NextRequest) {
     const skip = (page - 1) * limit;
 
     await checkSlaBreaches(organizationId).catch((e) => console.warn('SLA check failed', e));
-    const where: any = { organizationId };
+    const branchScope = branchChildWhere(session.user.branchId);
+    const where: any = { organizationId, AND: [branchScope] };
 
     // Apply Folder filter
     switch (folder) {
@@ -79,6 +81,7 @@ export async function GET(req: NextRequest) {
     // Search query
     if (query.trim()) {
       where.AND = [
+        branchScope,
         {
           OR: [
             { contactName: { contains: query, mode: 'insensitive' as const } },
@@ -150,13 +153,13 @@ export async function GET(req: NextRequest) {
     // Compute folder counters accurately across the tenant workspace
     const [allCount, unreadCount, assignedMeCount, unassignedCount, starredCount, archivedCount, closedCount] =
       await Promise.all([
-        prisma.conversation.count({ where: { organizationId, isArchived: false } }),
-        prisma.conversation.count({ where: { organizationId, unreadCount: { gt: 0 }, isArchived: false } }),
-        prisma.conversation.count({ where: { organizationId, assignedToId: session.user.id, isArchived: false } }),
-        prisma.conversation.count({ where: { organizationId, assignedToId: null, isArchived: false } }),
-        prisma.conversation.count({ where: { organizationId, isStarred: true } }),
-        prisma.conversation.count({ where: { organizationId, isArchived: true } }),
-        prisma.conversation.count({ where: { organizationId, OR: [{ status: 'CLOSED' }, { isClosed: true }] } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], isArchived: false } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], unreadCount: { gt: 0 }, isArchived: false } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], assignedToId: session.user.id, isArchived: false } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], assignedToId: null, isArchived: false } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], isStarred: true } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], isArchived: true } }),
+        prisma.conversation.count({ where: { organizationId, AND: [branchScope], OR: [{ status: 'CLOSED' }, { isClosed: true }] } }),
       ]);
 
     return NextResponse.json({

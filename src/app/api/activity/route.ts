@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getOrgContext, unauthorized } from '../../../../lib/tenant';
+import { branchChildWhere, branchWhere, getOrgContext, unauthorized } from '../../../../lib/tenant';
 import prisma from '../../../../lib/prisma';
 
 type ActivityEvent = {
@@ -40,25 +40,25 @@ export async function GET(req: NextRequest) {
   try {
     const [leads, outreachLogs, tasks, proposals] = await Promise.all([
       prisma.lead.findMany({
-        where: { organizationId: ctx.orgId, ...(leadId ? { id: leadId } : {}) },
+        where: { organizationId: ctx.orgId, ...branchWhere(ctx), ...(leadId ? { id: leadId } : {}) },
         select: { id: true, contactName: true, companyName: true, dateAdded: true, leadSource: true },
         orderBy: { dateAdded: 'desc' },
         take: 300,
       }),
       prisma.outreachLog.findMany({
-        where: { lead: { organizationId: ctx.orgId }, ...(leadId ? { leadId } : {}) },
+        where: { lead: { organizationId: ctx.orgId, ...branchWhere(ctx) }, ...(leadId ? { leadId } : {}) },
         include: { lead: { select: { id: true, contactName: true, companyName: true } } },
         orderBy: { sentAt: 'desc' },
         take: 300,
       }),
       prisma.task.findMany({
-        where: { organizationId: ctx.orgId, ...(leadId ? { leadId } : {}) },
+        where: { organizationId: ctx.orgId, AND: [branchChildWhere(ctx.branchId)], ...(leadId ? { leadId } : {}) },
         include: { lead: { select: { id: true, contactName: true, companyName: true } } },
         orderBy: { createdAt: 'desc' },
         take: 300,
       }),
       prisma.proposal.findMany({
-        where: { organizationId: ctx.orgId, ...(leadId ? { leadId } : {}) },
+        where: { organizationId: ctx.orgId, ...(ctx.branchId ? { lead: { branchId: ctx.branchId } } : {}), ...(leadId ? { leadId } : {}) },
         include: { lead: { select: { id: true, contactName: true, companyName: true } } },
         orderBy: { createdAt: 'desc' },
         take: 300,

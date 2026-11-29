@@ -1,6 +1,6 @@
 import { blockIfReadOnly } from '../../../../lib/subscription';
 import { NextRequest, NextResponse } from 'next/server';
-import { getOrgContext } from '../../../../lib/tenant';
+import { branchChildWhere, getOrgContext } from '../../../../lib/tenant';
 import { assertSubscriptionWriteAccess } from '../../../../lib/subscription';
 import prisma from '../../../../lib/prisma';
 
@@ -20,7 +20,7 @@ function parseDate(value: unknown, label: string) {
 async function getAuthenticatedPrincipal(_req: NextRequest) {
   const ctx = await getOrgContext();
   if (!ctx) return null;
-  return { user: { id: ctx.userId, email: ctx.email || undefined, role: ctx.role }, orgId: ctx.orgId };
+  return { user: { id: ctx.userId, email: ctx.email || undefined, role: ctx.role }, orgId: ctx.orgId, branchId: ctx.branchId };
 }
 
 async function resolveUser(user: any) {
@@ -71,6 +71,7 @@ export async function GET(req: NextRequest) {
     startAt: { gte: start, lte: end },
     // Events created before workspaces were stamped on events are matched through their assignee.
     OR: [{ organizationId: principal.orgId }, { organizationId: null, assignedTo: { organizationId: principal.orgId } }],
+    AND: [branchChildWhere(principal.branchId)],
   };
   if (!isManager(principal.user.role)) where.assignedToId = currentUserId;
 

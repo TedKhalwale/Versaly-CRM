@@ -16,8 +16,9 @@ export async function GET(req: NextRequest) {
     }
 
     // Fetch leads with related data for the organization
+    const branch = session.user.branchId || null;
     const leads = await prisma.lead.findMany({
-      where: { organizationId },
+      where: { organizationId, ...(branch ? { branchId: branch } : {}) },
       include: {
         tasks: { orderBy: { updatedAt: 'desc' }, take: 20 },
         proposals: { orderBy: { createdAt: 'desc' }, take: 10 },
@@ -134,7 +135,7 @@ export async function GET(req: NextRequest) {
 
     // Fetch recent meeting summaries for this organization
     const recentMeetings = await prisma.aiMeetingSummary.findMany({
-      where: { organizationId },
+      where: { organizationId, ...(branch ? { lead: { branchId: branch } } : {}) },
       orderBy: { createdAt: 'desc' },
       take: 8,
       include: {

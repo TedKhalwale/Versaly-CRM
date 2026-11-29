@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
-import { getOrgContext, isManagerRole, unauthorized } from '@/lib/tenant';
+import { branchWhere, getOrgContext, isManagerRole, unauthorized } from '@/lib/tenant';
 import { toCsv } from '@/lib/csv';
 
 /** Download all of the workspace's leads as CSV (admins and managers; also covers data-access requests). */
@@ -10,7 +10,7 @@ export async function GET() {
   if (!isManagerRole(ctx.role)) return NextResponse.json({ error: 'Only admins and managers can export leads.' }, { status: 403 });
 
   const leads = await prisma.lead.findMany({
-    where: { organizationId: ctx.orgId },
+    where: { organizationId: ctx.orgId, ...branchWhere(ctx) },
     orderBy: { createdAt: 'desc' },
     include: { assignedTo: { select: { name: true, email: true } } },
   });

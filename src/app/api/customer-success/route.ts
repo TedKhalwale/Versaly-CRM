@@ -53,6 +53,7 @@ export async function GET(req: NextRequest) {
   const customers = await prisma.customerSuccessRecord.findMany({
     where: {
       organizationId,
+      ...(session.user.branchId ? { lead: { branchId: session.user.branchId } } : {}),
       ...(status !== 'all' ? { healthStatus: status } : {}),
       ...(lifecycleStage !== 'all' ? { lifecycleStage } : {}),
     },

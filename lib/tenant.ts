@@ -15,6 +15,9 @@ export type OrgContext = {
 /** Lead filter for branch-limited users; spread it into every lead query a user can browse. */
 export const branchWhere = (ctx: OrgContext) => (ctx.branchId ? { branchId: ctx.branchId } : {});
 
+/** Records linked to a lead (tasks, events, conversations): a branch user sees their branch's ones and ones with no lead. Put it inside AND. */
+export const branchChildWhere = (branchId?: string | null) => (branchId ? { OR: [{ leadId: null }, { lead: { branchId } }] } : {});
+
 /**
  * Returns the authenticated user's workspace context, or null when the caller
  * is not signed in or has no workspace. EVERY tenant-owned query must be
