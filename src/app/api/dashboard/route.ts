@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '../../../../lib/auth';
 import prisma from '../../../../lib/prisma';
 import { getSubscriptionAccess } from '../../../../lib/subscription';
+import { trialTimeLabel } from '@/lib/trial';
 
 const MANAGER_ROLES = ['ADMIN', 'MANAGER'];
 
@@ -230,7 +231,7 @@ export async function GET(req: NextRequest) {
       : null;
     const statusLine =
       access.status === 'trialing'
-        ? `Free trial · ${access.trialDaysRemaining} day${access.trialDaysRemaining === 1 ? '' : 's'} remaining`
+        ? `Free trial · ${trialTimeLabel(access.trialDaysRemaining)}`
         : access.status === 'active'
           ? periodEnd ? `Renews on ${periodEnd}` : 'Subscription active'
           : access.reason || 'Choose a plan to keep using your workspace.';

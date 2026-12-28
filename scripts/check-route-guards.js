@@ -33,6 +33,7 @@ const EXEMPT = {
   'notifications/alerts': 'personal notifications',
   'notifications/read-all': 'personal notifications',
   'platform/organizations/[id]': 'platform staff console',
+  'platform/organizations/[id]/trial': 'platform administrators can restore expired trials',
   'platform/support/[id]': 'platform staff console',
   'public/lead': 'public website form; inbound leads keep flowing',
   'pay/[token]': 'customers can always pay; money keeps flowing when read-only',

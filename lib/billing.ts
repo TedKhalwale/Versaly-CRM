@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import prisma from './prisma';
+import { trialDeadline } from './trial';
 import { PLANS, PLAN_LIMITS, normalizePlan, type PlanKey } from './plans';
 import { decryptSecret, encryptSecret } from './secretBox';
 import { SMS_PACKS, addPurchasedCredits } from './sms';
@@ -183,18 +184,23 @@ export async function chargeSavedCard(org: { id: string; plan: string; billingIn
   return applyPaystackCharge(tx);
 }
 
-const TRIAL_DAYS = 14;
-
 /** Which reminder (if any) applies today. Pure, so it is unit-tested; the cron runs once a day, so each fires once. */
 export function billingNotice(org: {
   planStatus: string;
   createdAt: Date;
+  trialEndsAt: Date | null;
+  trialOpenEnded: boolean;
   currentPeriodEnd: Date | null;
   hasCard: boolean;
   autoRenew: boolean;
 }, now: Date): null | { kind: 'trial' | 'renewal' | 'card-renewal'; daysLeft: number } {
   if (org.planStatus === 'trialing') {
-    const left = daysUntil(new Date(org.createdAt.getTime() + TRIAL_DAYS * DAY), now);
+    const deadline = trialDeadline(org);
+    if (!deadline) return null;
+    // A custom trial stays usable through the admin's final UTC day.
+    const left = org.trialEndsAt
+      ? Math.floor((deadline.getTime() - 1) / DAY) - Math.floor(now.getTime() / DAY)
+      : daysUntil(deadline, now);
     return [7, 2, 0].includes(left) ? { kind: 'trial', daysLeft: left } : null;
   }
   if (org.planStatus === 'active' && org.currentPeriodEnd) {
@@ -241,7 +247,7 @@ export async function runBillingCycle(now = new Date(), baseUrl = process.env.NE
   // 2. Reminders for trials and upcoming renewals.
   const upcoming = await prisma.organization.findMany({
     where: { suspendedAt: null, planStatus: { in: ['trialing', 'active'] } },
-    select: { id: true, planStatus: true, createdAt: true, currentPeriodEnd: true, paystackCard: true, cancelAtPeriodEnd: true },
+    select: { id: true, planStatus: true, createdAt: true, trialEndsAt: true, trialOpenEnded: true, currentPeriodEnd: true, paystackCard: true, cancelAtPeriodEnd: true },
   });
   for (const org of upcoming) {
     const notice = billingNotice({ ...org, hasCard: Boolean(org.paystackCard), autoRenew: !org.cancelAtPeriodEnd }, now);

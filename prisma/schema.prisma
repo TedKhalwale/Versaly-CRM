@@ -367,6 +367,8 @@ model Organization {
   slug        String   @unique
   plan        String   @default("GROWTH_PRO") // SOLO, STARTER, GROWTH_PRO, ENTERPRISE
   planStatus  String   @default("trialing") // trialing, active, past_due, canceled, incomplete
+  trialOpenEnded Boolean @default(false)
+  trialEndsAt    DateTime? // Exclusive deadline. Timed trials default to 14 days from creation.
   stripeCustomerId     String?  @unique
   stripeSubscriptionId String?  @unique
   subscriptionPriceId  String?

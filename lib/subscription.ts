@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from './auth';
 import prisma from './prisma';
+import { trialDaysLeft } from './trial';
 import { FEATURES, PLANS, planHasFeature, type Feature } from './plans';
 
 export type SubscriptionAccess = {
@@ -9,23 +10,22 @@ export type SubscriptionAccess = {
   readOnly: boolean;
   status: string;
   reason?: string;
-  trialDaysRemaining?: number;
+  trialDaysRemaining?: number | null;
 };
 
 const ACTIVE = new Set(['active', 'trialing']);
 
 export async function getSubscriptionAccess(organizationId?: string | null): Promise<SubscriptionAccess> {
   if (!organizationId) return { allowed: true, readOnly: false, status: 'active' };
-  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { planStatus: true, createdAt: true, suspendedAt: true, suspensionReason: true } });
+  const org = await prisma.organization.findUnique({ where: { id: organizationId }, select: { planStatus: true, createdAt: true, trialEndsAt: true, trialOpenEnded: true, suspendedAt: true, suspensionReason: true } });
   if (!org) return { allowed: false, readOnly: true, status: 'missing', reason: 'Workspace not found.' };
   if (org.suspendedAt) {
     return { allowed: false, readOnly: true, status: 'suspended', reason: org.suspensionReason || 'This workspace has been temporarily suspended by platform support.' };
   }
   const status = (org.planStatus || 'trialing').toLowerCase();
   if (status === 'trialing') {
-    const ends = new Date(org.createdAt.getTime() + 14 * 86400000);
-    const remaining = Math.max(0, Math.ceil((ends.getTime() - Date.now()) / 86400000));
-    if (remaining <= 0) return { allowed: false, readOnly: true, status: 'expired', reason: 'Your free trial has expired.', trialDaysRemaining: 0 };
+    const remaining = trialDaysLeft(org);
+    if (remaining === 0) return { allowed: false, readOnly: true, status: 'expired', reason: 'Your free trial has expired.', trialDaysRemaining: 0 };
     return { allowed: true, readOnly: false, status, trialDaysRemaining: remaining };
   }
   if (ACTIVE.has(status)) return { allowed: true, readOnly: false, status };

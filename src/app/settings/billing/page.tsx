@@ -1,4 +1,5 @@
 'use client';
+import { trialTimeLabel } from '@/lib/trial';
 
 import { useState, useEffect, useCallback } from 'react';
 import SettingsTabs from '@/components/SettingsTabs';
@@ -15,7 +16,7 @@ type BillingData = {
     planStatus: string;
     currency: string;
     createdAt: string;
-    trialDaysRemaining: number;
+    trialDaysRemaining: number | null;
     isTrialing: boolean;
     leadLimit: number;
     leadUsed: number;
@@ -251,7 +252,7 @@ export default function BillingPage() {
                   {session?.user?.isPlatformAdmin
                     ? 'Platform Master Access'
                     : org.isTrialing
-                    ? '14-Day Free Trial'
+                    ? 'Free trial'
                     : org.planStatus === 'active'
                     ? `${data.currentPlan.name} plan`
                     : 'Payment needed'}
@@ -268,7 +269,7 @@ export default function BillingPage() {
                   {session?.user?.isPlatformAdmin
                     ? 'Lifetime Unlimited'
                     : org.isTrialing
-                    ? `${org.trialDaysRemaining} Days Remaining`
+                    ? trialTimeLabel(org.trialDaysRemaining)
                     : org.planStatus === 'active'
                     ? 'Active'
                     : 'Read-only'}
@@ -278,7 +279,7 @@ export default function BillingPage() {
                 {session?.user?.isPlatformAdmin
                   ? 'System Owner account with trial exemption, unlimited platform resources, and full administrative rights.'
                   : org.isTrialing
-                  ? `Your trial gives full access to all ${data.currentPlan.name} features. Choose a plan below to keep uninterrupted access.`
+                  ? `Your trial gives full access to all ${data.currentPlan.name} features.`
                   : org.planStatus !== 'active'
                   ? 'Your workspace is read-only until the next payment. Your data is safe; pay below to switch everything back on.'
                   : org.currentPeriodEnd

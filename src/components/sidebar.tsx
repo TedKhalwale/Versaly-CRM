@@ -1,4 +1,5 @@
 'use client';
+import { trialTimeLabel } from '@/lib/trial';
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
@@ -212,7 +213,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
   });
 
   // Real subscription state for the plan box (same source as the trial banner).
-  const [planStatus, setPlanStatus] = useState<{ status: string; trialDaysRemaining?: number } | null>(null);
+  const [planStatus, setPlanStatus] = useState<{ status: string; trialDaysRemaining?: number | null } | null>(null);
   useEffect(() => {
     if (!session?.user || session.user.isPlatformAdmin) return;
     fetch('/api/subscription/status', { cache: 'no-store' })
@@ -445,7 +446,7 @@ export default function Sidebar({ mobileOpen = false, onCloseMobile }: SidebarPr
           {session?.user?.isPlatformAdmin
             ? 'System Owner Account · Full Platform Rights'
             : planStatus?.status === 'trialing'
-            ? `${planStatus.trialDaysRemaining} day${planStatus.trialDaysRemaining === 1 ? '' : 's'} left in your free trial`
+            ? `Free trial · ${trialTimeLabel(planStatus.trialDaysRemaining)}`
             : 'Your VersalyLabs plan'}
         </p>
         <Link

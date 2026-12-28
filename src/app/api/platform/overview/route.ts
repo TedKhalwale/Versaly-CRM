@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import prisma from '@/lib/prisma';
 import { requirePlatformAdmin } from '@/lib/platformAdmin';
 import { PLANS, PLAN_ORDER } from '@/lib/plans';
+import { trialDeadline } from '@/lib/trial';
 
 // Estimated KES per month at the annual-billing price (the actual billing interval is tracked from Phase 4b).
 const MONTHLY: Record<string, number> = Object.fromEntries(PLAN_ORDER.map((k) => [k, PLANS[k].priceKes.annual]));
@@ -11,7 +12,7 @@ export async function GET() {
   if (!authorized) return NextResponse.json({ error: 'Platform administrator access required.' }, { status: 403 });
 
   const organizations = await prisma.organization.findMany({
-    select: { id: true, name: true, slug: true, plan: true, planStatus: true, leadLimit: true, seatLimit: true, createdAt: true, users: { select: { id: true } }, leads: { select: { id: true } } },
+    select: { id: true, name: true, slug: true, plan: true, planStatus: true, leadLimit: true, seatLimit: true, createdAt: true, trialOpenEnded: true, trialEndsAt: true, users: { select: { id: true } }, leads: { select: { id: true } } },
     orderBy: { createdAt: 'desc' },
   });
 
@@ -40,6 +41,7 @@ export async function GET() {
     },
     organizations: organizations.map((org) => ({
       ...org,
+      trialDeadline: org.planStatus === 'trialing' ? trialDeadline(org) : null,
       userCount: org.users.length,
       leadCount: org.leads.length,
       users: undefined,

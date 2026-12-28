@@ -44,7 +44,7 @@ describe('reminder schedule', () => {
   const now = d('2026-06-15T05:00:00Z');
   const daysAgo = (n: number) => new Date(now.getTime() - n * 86_400_000);
   const inDays = (n: number) => new Date(now.getTime() + n * 86_400_000);
-  const base = { planStatus: 'active', createdAt: daysAgo(100), currentPeriodEnd: null as Date | null, hasCard: false, autoRenew: true };
+  const base = { planStatus: 'active', createdAt: daysAgo(100), trialEndsAt: null, trialOpenEnded: false, currentPeriodEnd: null as Date | null, hasCard: false, autoRenew: true };
 
   it('trial reminders with 7 and 2 days left and on the last day', () => {
     expect(billingNotice({ ...base, planStatus: 'trialing', createdAt: daysAgo(7) }, now)).toEqual({ kind: 'trial', daysLeft: 7 });
@@ -55,6 +55,13 @@ describe('reminder schedule', () => {
   it('M-Pesa payers are reminded 7, 3 and 1 days before the end', () => {
     for (const n of [7, 3, 1]) expect(billingNotice({ ...base, currentPeriodEnd: inDays(n) }, now)).toEqual({ kind: 'renewal', daysLeft: n });
     expect(billingNotice({ ...base, currentPeriodEnd: inDays(5) }, now)).toBeNull();
+  });
+  it('follows the chosen final UTC day for reminders and skips open-ended trials', () => {
+    const trial = { ...base, planStatus: 'trialing', trialEndsAt: d('2026-06-16T00:00:00Z') };
+    expect(billingNotice(trial, now)).toEqual({ kind: 'trial', daysLeft: 0 });
+    expect(billingNotice(trial, d('2026-06-08T05:00:00Z'))).toEqual({ kind: 'trial', daysLeft: 7 });
+    expect(billingNotice(trial, trial.trialEndsAt)).toBeNull();
+    expect(billingNotice({ ...trial, trialOpenEnded: true }, now)).toBeNull();
   });
   it('card customers get one heads-up 3 days before the automatic charge', () => {
     expect(billingNotice({ ...base, hasCard: true, currentPeriodEnd: inDays(3) }, now)).toEqual({ kind: 'card-renewal', daysLeft: 3 });

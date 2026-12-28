@@ -4,6 +4,7 @@ import { authOptions } from '../../../../lib/auth';
 import prisma from '../../../../lib/prisma';
 import { PLANS, PLAN_ORDER, SHARED_FEATURES, normalizePlan } from '../../../../lib/plans';
 import { paystackConfigured, readSavedCard } from '../../../../lib/billing';
+import { trialDaysLeft } from '@/lib/trial';
 
 export async function GET(req: NextRequest) {
   const session = await getServerSession(authOptions);
@@ -34,12 +35,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: 'Organization not found' }, { status: 404 });
     }
 
-    // Calculate trial countdown (14 days from creation)
-    const createdAt = new Date(org.createdAt).getTime();
-    const now = Date.now();
-    const trialDurationMs = 14 * 24 * 60 * 60 * 1000;
-    const trialEndMs = createdAt + trialDurationMs;
-    const daysRemaining = Math.max(0, Math.ceil((trialEndMs - now) / (24 * 60 * 60 * 1000)));
+    const daysRemaining = trialDaysLeft(org);
 
     const plans = PLAN_ORDER.map((key) => {
       const p = PLANS[key];
@@ -80,7 +76,7 @@ export async function GET(req: NextRequest) {
         currency: org.currency,
         createdAt: org.createdAt,
         trialDaysRemaining: daysRemaining,
-        isTrialing: org.planStatus === 'trialing',
+        isTrialing: org.planStatus === 'trialing' && daysRemaining !== 0,
         leadLimit: org.leadLimit,
         leadUsed: totalLeads,
         leadPercentage: Math.min(100, Math.round((totalLeads / org.leadLimit) * 100)),
