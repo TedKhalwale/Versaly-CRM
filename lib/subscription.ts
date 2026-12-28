@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from './auth';
 import prisma from './prisma';
-import { trialDaysLeft } from './trial';
+import { trialDaysLeft, trialDeadline } from './trial';
 import { FEATURES, PLANS, planHasFeature, type Feature } from './plans';
 
 export type SubscriptionAccess = {
@@ -11,6 +11,7 @@ export type SubscriptionAccess = {
   status: string;
   reason?: string;
   trialDaysRemaining?: number | null;
+  trialEndsAt?: string | null;
 };
 
 const ACTIVE = new Set(['active', 'trialing']);
@@ -26,7 +27,7 @@ export async function getSubscriptionAccess(organizationId?: string | null): Pro
   if (status === 'trialing') {
     const remaining = trialDaysLeft(org);
     if (remaining === 0) return { allowed: false, readOnly: true, status: 'expired', reason: 'Your free trial has expired.', trialDaysRemaining: 0 };
-    return { allowed: true, readOnly: false, status, trialDaysRemaining: remaining };
+    return { allowed: true, readOnly: false, status, trialDaysRemaining: remaining, trialEndsAt: trialDeadline(org)?.toISOString() ?? null };
   }
   if (ACTIVE.has(status)) return { allowed: true, readOnly: false, status };
   if (status === 'past_due') return { allowed: false, readOnly: true, status, reason: 'Your payment needs attention. The workspace is currently read-only.' };
